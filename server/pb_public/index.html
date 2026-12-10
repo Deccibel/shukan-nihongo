@@ -102,14 +102,16 @@ select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(-
 .empty-msg{border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}
 </style>
 <main class="wrap" id="v-fiches" hidden></main>
+<style>.rg{margin:0;font-size:17px;font-weight:900}.rg-who{margin:0;display:flex;flex-direction:column}.rg-who b{font-size:18px}</style>
+<main class="wrap" id="v-reglages" hidden></main>
 
 <style>
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--paper);border-top:3px solid var(--ink);display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--paper);border-top:3px solid var(--ink);display:grid;grid-template-columns:1fr 1fr 1fr;padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;text-decoration:none;color:var(--muted);font-weight:700;font-size:14px}
 .tabs a b{font:800 20px/1 var(--jp)}
 .tabs a[aria-current=page]{color:var(--red)}
 </style>
-<nav class="tabs" aria-label="Sections"><a href="#cours" id="t-cours"><b>週刊</b>Cours du samedi</a><a href="#fiches" id="t-fiches"><b>帳</b>Fiches</a></nav>
+<nav class="tabs" aria-label="Sections"><a href="#cours" id="t-cours"><b>週刊</b>Cours du samedi</a><a href="#fiches" id="t-fiches"><b>帳</b>Fiches</a><a href="#reglages" id="t-reglages"><b>設定</b>Réglages</a></nav>
 
 <style>
 #player{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -325,11 +327,18 @@ function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices
 try{loadVoices();speechSynthesis.addEventListener("voiceschanged",()=>{loadVoices()})}catch(e){}
 const hasJa=()=>NATIVE||voices.some(v=>/^ja/i.test(v.lang));
 const SPEEDS={lent:.5,moyen:.62,normal:.78};
-function bestVoice(){const ja=voices.filter(v=>/^ja/i.test(v.lang));const sc=v=>{const n=(v.name||"")+" "+(v.voiceURI||"");return(/premium/i.test(n)?4:/enhanced|amélior|ameliore|siri/i.test(n)?3:0)+(v.localService?1:0)};return ja.sort((a,b)=>sc(b)-sc(a))[0]}
-function speak(t,slow){let txt=String(t).replace(/[!?！？〜~]/g,"").trim();if(NB("speak")){NB("speak").postMessage(txt);return}
- try{const short=[...txt].length<=2;if(short)txt=txt+"。　"+txt;
-  const u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";const base=SPEEDS[S.progress.voice]||SPEEDS.moyen;u.rate=slow?.4:(short?base*.85:base);
-  const v=bestVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function bestVoice(){const ja=voices.filter(v=>/^ja/i.test(v.lang));const sc=v=>{const n=(v.name||"")+" "+(v.voiceURI||"");return(/premium/i.test(n)?4:/enhanced|amélior|ameliore/i.test(n)?3:0)+(v.localService?1:0)};return ja.sort((a,b)=>sc(b)-sc(a))[0]}
+let voiceBroken=false;
+function speak(t,slow){let txt=String(t).replace(/[!?！？〜~]/g,"").trim();if(!txt)return;if(NB("speak")){NB("speak").postMessage(txt);return}
+ try{const ss=window.speechSynthesis;if(!ss)return;const short=[...txt].length<=2;if(short)txt=txt+"。　"+txt;
+  const base=SPEEDS[S.progress.voice]||SPEEDS.moyen;const rate=slow?.4:(short?base*.85:base);
+  const go=useVoice=>{const u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";u.rate=rate;u.volume=1;let started=false;
+   if(useVoice){const v=bestVoice();if(v)u.voice=v}
+   u.onstart=()=>{started=true};
+   u.onerror=e=>{if(useVoice&&!started&&e.error!=="interrupted"&&e.error!=="canceled"){voiceBroken=true;go(false)}};
+   ss.speak(u);
+   if(useVoice)setTimeout(()=>{if(!started&&!ss.speaking){voiceBroken=true;ss.cancel();go(false)}},1500)};
+  if(ss.speaking||ss.pending){ss.cancel();setTimeout(()=>go(!voiceBroken),80)}else go(!voiceBroken)}catch(e){}}
 
 /* ---------- Sauvegarde ---------- */
 const COURSES_URL="https://raw.githubusercontent.com/Deccibel/shukan-nihongo/main/courses.json";
@@ -361,7 +370,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 /* ---------- Compte ---------- */
 const AU=()=>document.getElementById("auth");
-function showMain(on){document.querySelector(".tabs").hidden=!on;if(!on){document.getElementById("v-cours").hidden=true;document.getElementById("v-fiches").hidden=true}}
+function showMain(on){document.querySelector(".tabs").hidden=!on;if(!on){["v-cours","v-fiches","v-reglages"].forEach(id=>document.getElementById(id).hidden=true)}}
 function showLogin(msg){showMain(false);const a=AU();a.hidden=false;const last=(()=>{try{return localStorage.getItem("shukan-last-email")||""}catch(e){return""}})();
  a.innerHTML=`<div class="auth-in"><div class="logo" aria-hidden="true">週刊</div><h1>Shūkan Nihongo</h1><p class="note">Un cours de japonais d’environ une heure chaque samedi, et des fiches à relire entre deux cours.</p>
  <form id="lf" novalidate><label>E-mail<input id="le" type="email" autocomplete="username" inputmode="email" required></label><label>Mot de passe<input id="lp" type="password" autocomplete="current-password" required></label>
@@ -438,24 +447,39 @@ function renderCours(){
   if(ph.n===2)h+=`<div class="soon">Suite écrite au fil de tes progrès : restaurant, hôtel, heures et jours, verbes en ます, demander de l’aide…</div>`;
   if(ph.n===3)h+=`<div class="soon">Logement, banque, mairie, travail, entretiens, keigo (langage poli du travail), préparation du JLPT N5 puis N4. Débloqué après la phase voyage.</div>`;
   h+=`</div>`});
- h+=`<div class="settings"><label for="romaji">Rōmaji (nihon, sushi…)<select id="romaji"><option value="auto">Auto (selon tes résultats)</option><option value="on">Toujours affiché</option><option value="off">Jamais</option></select></label>
- <label for="voice">Vitesse de la voix<select id="voice"><option value="lent">Lente</option><option value="moyen">Moyenne</option><option value="normal">Normale</option></select></label>
- <button class="btn ghost" id="vtest">Tester la voix : こんにちは、はじめまして</button>
- <span class="note">Actuellement : ${romajiOn()?"affiché":"masqué"}.${(p.romaji||"auto")==="auto"?" Il disparaît quand tu réussis le bilan kana (numéro 5) à 80 %, et revient si un cours passe sous 60 %.":""}</span>
- <span class="note">Son : ${hasJa()?"voix "+esc((bestVoice()||{}).name||"japonaise")+". Pour une voix plus naturelle sur iPhone, télécharge une voix « Améliorée » ou « Premium » : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais.":"aucune voix japonaise trouvée. Sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais."}</span>
- <span class="note">Compte : ${esc(AUTH?(AUTH.user.name||AUTH.user.email):"")} · ${syncState==="ok"?"progression synchronisée.":syncState==="pending"?"hors ligne : ta progression est gardée et sera envoyée dès que possible.":"connexion au serveur…"}</span>
- <span class="note">Cours : ${L.length} disponibles${coursesDate?" · catalogue mis à jour le "+esc(coursesDate):""}.</span>
- <div class="acc"><button class="btn ghost" id="pw">Changer mon mot de passe</button><button class="btn ghost" id="lo">Se déconnecter</button>${!(p.history||[]).length&&!p.partial?`<button class="btn ghost" id="rt">Refaire le test de niveau</button>`:""}</div></div>`;
  const v=document.getElementById("v-cours");v.innerHTML=h;
- const sel=document.getElementById("romaji");sel.value=p.romaji||"auto";sel.onchange=()=>{S.progress.romaji=sel.value;save();renderCours()};
- const vs=document.getElementById("voice");vs.value=p.voice||"moyen";vs.onchange=()=>{S.progress.voice=vs.value;save();speak("こんにちは、はじめまして")};
- document.getElementById("vtest").onclick=()=>speak("こんにちは、はじめまして");
  document.getElementById("go")?.addEventListener("click",()=>startCourse(nc.c,nc.mode==="resume"));
- document.getElementById("pw")?.addEventListener("click",showPw);document.getElementById("lo")?.addEventListener("click",logout);
- document.getElementById("rt")?.addEventListener("click",()=>{S.progress.placed=null;startPlacement()});
  document.getElementById("ihide")?.addEventListener("click",()=>{try{localStorage.setItem("shukan-install-hide","1")}catch(e){}renderCours()});
  document.getElementById("restart")?.addEventListener("click",()=>{S.progress.partial=null;save();startCourse(nc.c,false)});
  v.querySelectorAll(".row[data-c]").forEach(b=>b.addEventListener("click",()=>{const c=allCourses().find(x=>x.id===b.dataset.c);if(!c)return;const res=!!(S.progress.partial&&S.progress.partial.id===c.id);if(!res&&S.progress.partial)S.progress.partial=null;startCourse(c,res)}));
+}
+
+/* ---------- Vue Réglages ---------- */
+function renderReglages(){
+ const p=S.progress,L=allCourses(),v=document.getElementById("v-reglages");const bv=hasJa()?bestVoice():null;
+ const quality=bv?(/premium/i.test(bv.name+bv.voiceURI)?"Premium":/enhanced|amélior|ameliore/i.test(bv.name+bv.voiceURI)?"Améliorée":"Compacte"):"";
+ v.innerHTML=`<header class="mast"><h1>Réglages<small>Ton compte, la voix et l’affichage.</small></h1><span class="kan" aria-hidden="true">設定</span></header>
+ <section class="settings" aria-labelledby="rg-acc"><h2 class="rg" id="rg-acc">Compte</h2>
+  <p class="rg-who"><b>${esc(AUTH?(AUTH.user.name||AUTH.user.email):"")}</b><span class="note">${esc(AUTH?AUTH.user.email:"")}</span></p>
+  <span class="note">${syncState==="ok"?"Progression synchronisée avec le serveur.":syncState==="pending"?"Hors ligne : ta progression est gardée et sera envoyée dès que possible.":"Connexion au serveur…"}</span>
+  <div class="acc"><button class="btn ghost" id="pw">Changer mon mot de passe</button><button class="btn ghost" id="lo">Se déconnecter</button></div></section>
+ <section class="settings" aria-labelledby="rg-voice"><h2 class="rg" id="rg-voice">Voix japonaise</h2>
+  <label for="voice">Vitesse<select id="voice"><option value="lent">Lente</option><option value="moyen">Moyenne</option><option value="normal">Normale</option></select></label>
+  <button class="btn wide" id="vtest">Tester la voix</button>
+  <span class="note">${bv?"Voix utilisée : "+esc(bv.name)+" ("+quality+")."+(quality==="Compacte"?" Pour une voix bien plus naturelle, télécharge une voix « Améliorée » ou « Premium ».":""):"Aucune voix japonaise trouvée sur cet appareil."}</span>
+  <span class="note">Sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais.</span>
+  <span class="note">Pas de son ? Vérifie que l’iPhone n’est pas en mode silencieux (bouton sur le côté) et monte le volume : la voix de l’app est coupée en mode silencieux.</span></section>
+ <section class="settings" aria-labelledby="rg-aff"><h2 class="rg" id="rg-aff">Affichage</h2>
+  <label for="romaji">Rōmaji (nihon, sushi…)<select id="romaji"><option value="auto">Auto (selon tes résultats)</option><option value="on">Toujours affiché</option><option value="off">Jamais</option></select></label>
+  <span class="note">Actuellement : ${romajiOn()?"affiché":"masqué"}.${(p.romaji||"auto")==="auto"?" Il disparaît quand tu réussis le bilan kana (numéro 5) à 80 %, et revient si un cours passe sous 60 %.":""}</span></section>
+ <section class="settings" aria-labelledby="rg-lvl"><h2 class="rg" id="rg-lvl">Niveau</h2>
+  <span class="note">${p.placed?"Départ fixé par le test de niveau au numéro "+(startIdx()+1)+".":"Départ au numéro 1."} ${L.length} cours disponibles${coursesDate?", catalogue mis à jour le "+esc(coursesDate):""}.</span>
+  ${!(p.history||[]).length&&!p.partial?`<button class="btn ghost wide" id="rt">Refaire le test de niveau</button>`:`<span class="note">Le test de niveau n’est plus disponible une fois un cours commencé.</span>`}</section>`;
+ const sel=document.getElementById("romaji");sel.value=p.romaji||"auto";sel.onchange=()=>{S.progress.romaji=sel.value;save();renderReglages()};
+ const vs=document.getElementById("voice");vs.value=p.voice||"moyen";vs.onchange=()=>{S.progress.voice=vs.value;save();speak("こんにちは、はじめまして")};
+ document.getElementById("vtest").onclick=()=>speak("こんにちは、はじめまして");
+ document.getElementById("pw").onclick=showPw;document.getElementById("lo").onclick=logout;
+ document.getElementById("rt")?.addEventListener("click",()=>{S.progress.placed=null;startPlacement()});
 }
 
 /* ---------- Vue Fiches ---------- */
@@ -514,8 +538,8 @@ function renderFiches(){
 document.addEventListener("keydown",e=>{if(R||location.hash!=="#fiches"||F.tab!=="cartes"||!F.deck.length)return;if(e.target.tagName==="SELECT")return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){F.i=(F.i+(e.key==="ArrowRight"?1:-1)+F.deck.length)%F.deck.length;F.flip=false;renderFiches()}});
 
 /* ---------- Routage ---------- */
-function route(){const f=location.hash==="#fiches";document.getElementById("v-cours").hidden=f;document.getElementById("v-fiches").hidden=!f;document.getElementById("t-cours").setAttribute("aria-current",f?"false":"page");document.getElementById("t-fiches").setAttribute("aria-current",f?"page":"false");if(f){if(!F.deck.length)F.deck=deckFor(F.filter);renderFiches()}else renderCours();window.scrollTo(0,0)}
-function rerender(){if(R)return;if(location.hash==="#fiches"){F.deck=deckFor(F.filter);if(F.i>=F.deck.length)F.i=0;renderFiches()}else renderCours()}
+function route(){const h=location.hash;const view=h==="#fiches"?"fiches":h==="#reglages"?"reglages":"cours";["cours","fiches","reglages"].forEach(k=>{document.getElementById("v-"+k).hidden=k!==view;document.getElementById("t-"+k).setAttribute("aria-current",k===view?"page":"false")});if(view==="fiches"){if(!F.deck.length)F.deck=deckFor(F.filter);renderFiches()}else if(view==="reglages")renderReglages();else renderCours();window.scrollTo(0,0)}
+function rerender(){if(R)return;if(location.hash==="#reglages"){renderReglages();return}if(location.hash==="#fiches"){F.deck=deckFor(F.filter);if(F.i>=F.deck.length)F.i=0;renderFiches()}else renderCours()}
 window.addEventListener("hashchange",route);
 
 /* ---------- Génération des exercices ---------- */
