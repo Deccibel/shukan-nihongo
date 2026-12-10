@@ -324,7 +324,12 @@ function nextSaturday(){const d=new Date();const add=(6-d.getDay()+7)%7;d.setDat
 function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
 try{loadVoices();speechSynthesis.addEventListener("voiceschanged",()=>{loadVoices()})}catch(e){}
 const hasJa=()=>NATIVE||voices.some(v=>/^ja/i.test(v.lang));
-function speak(t){if(NB("speak")){NB("speak").postMessage(String(t).replace(/[!?！？〜~]/g,""));return}try{const u=new SpeechSynthesisUtterance(String(t).replace(/[!?！？〜~]/g,""));u.lang="ja-JP";u.rate=.85;const v=voices.find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const SPEEDS={lent:.5,moyen:.62,normal:.78};
+function bestVoice(){const ja=voices.filter(v=>/^ja/i.test(v.lang));const sc=v=>{const n=(v.name||"")+" "+(v.voiceURI||"");return(/premium/i.test(n)?4:/enhanced|amélior|ameliore|siri/i.test(n)?3:0)+(v.localService?1:0)};return ja.sort((a,b)=>sc(b)-sc(a))[0]}
+function speak(t,slow){let txt=String(t).replace(/[!?！？〜~]/g,"").trim();if(NB("speak")){NB("speak").postMessage(txt);return}
+ try{const short=[...txt].length<=2;if(short)txt=txt+"。　"+txt;
+  const u=new SpeechSynthesisUtterance(txt);u.lang="ja-JP";const base=SPEEDS[S.progress.voice]||SPEEDS.moyen;u.rate=slow?.4:(short?base*.85:base);
+  const v=bestVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- Sauvegarde ---------- */
 const COURSES_URL="https://raw.githubusercontent.com/Deccibel/shukan-nihongo/main/courses.json";
@@ -434,13 +439,17 @@ function renderCours(){
   if(ph.n===3)h+=`<div class="soon">Logement, banque, mairie, travail, entretiens, keigo (langage poli du travail), préparation du JLPT N5 puis N4. Débloqué après la phase voyage.</div>`;
   h+=`</div>`});
  h+=`<div class="settings"><label for="romaji">Rōmaji (nihon, sushi…)<select id="romaji"><option value="auto">Auto (selon tes résultats)</option><option value="on">Toujours affiché</option><option value="off">Jamais</option></select></label>
+ <label for="voice">Vitesse de la voix<select id="voice"><option value="lent">Lente</option><option value="moyen">Moyenne</option><option value="normal">Normale</option></select></label>
+ <button class="btn ghost" id="vtest">Tester la voix : こんにちは、はじめまして</button>
  <span class="note">Actuellement : ${romajiOn()?"affiché":"masqué"}.${(p.romaji||"auto")==="auto"?" Il disparaît quand tu réussis le bilan kana (numéro 5) à 80 %, et revient si un cours passe sous 60 %.":""}</span>
- <span class="note">Son : ${hasJa()?"voix japonaise disponible.":"aucune voix japonaise trouvée. Sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais."}</span>
+ <span class="note">Son : ${hasJa()?"voix "+esc((bestVoice()||{}).name||"japonaise")+". Pour une voix plus naturelle sur iPhone, télécharge une voix « Améliorée » ou « Premium » : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais.":"aucune voix japonaise trouvée. Sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › Japonais."}</span>
  <span class="note">Compte : ${esc(AUTH?(AUTH.user.name||AUTH.user.email):"")} · ${syncState==="ok"?"progression synchronisée.":syncState==="pending"?"hors ligne : ta progression est gardée et sera envoyée dès que possible.":"connexion au serveur…"}</span>
  <span class="note">Cours : ${L.length} disponibles${coursesDate?" · catalogue mis à jour le "+esc(coursesDate):""}.</span>
  <div class="acc"><button class="btn ghost" id="pw">Changer mon mot de passe</button><button class="btn ghost" id="lo">Se déconnecter</button>${!(p.history||[]).length&&!p.partial?`<button class="btn ghost" id="rt">Refaire le test de niveau</button>`:""}</div></div>`;
  const v=document.getElementById("v-cours");v.innerHTML=h;
  const sel=document.getElementById("romaji");sel.value=p.romaji||"auto";sel.onchange=()=>{S.progress.romaji=sel.value;save();renderCours()};
+ const vs=document.getElementById("voice");vs.value=p.voice||"moyen";vs.onchange=()=>{S.progress.voice=vs.value;save();speak("こんにちは、はじめまして")};
+ document.getElementById("vtest").onclick=()=>speak("こんにちは、はじめまして");
  document.getElementById("go")?.addEventListener("click",()=>startCourse(nc.c,nc.mode==="resume"));
  document.getElementById("pw")?.addEventListener("click",showPw);document.getElementById("lo")?.addEventListener("click",logout);
  document.getElementById("rt")?.addEventListener("click",()=>{S.progress.placed=null;startPlacement()});
@@ -570,10 +579,10 @@ function renderStep(){
  const chk=`<button class="btn wide" id="chk" disabled>Vérifier</button>`;
  if(s.t==="mcq"||s.t==="listen"){
   let top=`${tg}<h2 class="prompt">${esc(s.prompt)}</h2>`;
-  if(s.t==="listen")top+=`<button class="play" id="play" aria-label="Rejouer le son">▶</button>`;
+  if(s.t==="listen")top+=`<button class="play" id="play" aria-label="Rejouer le son">▶</button><button class="btn ghost" id="slow">Réécouter plus lentement</button>`;
   else if(s.show)top+=`<div class="bigq ${[...s.show].length>2?"word":""}">${esc(s.show)}</div>${s.sub?`<div class="sub">${esc(s.sub)}</div>`:""}`;
   frame(`${top}<div class="opts">${s.opts.map((o,i)=>`<button class="opt ${s.jp||s.t==="listen"?"jp":""}" data-i="${i}">${esc(o)}</button>`).join("")}</div>`,chk);
-  if(s.t==="listen"){document.getElementById("play").onclick=()=>speak(s.say);setTimeout(()=>speak(s.say),250)}
+  if(s.t==="listen"){document.getElementById("play").onclick=()=>speak(s.say);document.getElementById("slow").onclick=()=>speak(s.say,true);setTimeout(()=>speak(s.say),250)}
   P().querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(R.answered)return;P().querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");R.sel=s.opts[+b.dataset.i];document.getElementById("chk").disabled=false});
   document.getElementById("chk").onclick=()=>{const ok=R.sel===s.a;P().querySelectorAll(".opt").forEach(x=>{const v=s.opts[+x.dataset.i];if(v===s.a)x.classList.add("right");else if(x.classList.contains("sel"))x.classList.add("wrong")});if(s.say&&s.t==="mcq")speak(s.say);verdict(ok,s,s.a)};return}
  if(s.t==="build"){R.seq=[];
