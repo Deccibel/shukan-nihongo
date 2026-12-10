@@ -1,5 +1,19 @@
 # 週刊 Shūkan Nihongo
 
+## Version principale : web app + comptes sur le NAS
+
+L'app est servie par ton NAS, avec un compte et une progression par personne, un test de niveau à l'inscription, et elle marche hors ligne une fois ajoutée à l'écran d'accueil de l'iPhone.
+**Installation : voir [`server/README.md`](server/README.md).**
+
+- `server/pb_public/` : l'app (web app installable).
+- `server/pb_migrations/` : la base (comptes, progression).
+- `server/docker-compose.yml` : le projet Docker pour UGOS.
+- `courses.json` : les cours ajoutés chaque semaine.
+
+Le projet Xcode ci-dessous reste une alternative pour ton iPhone seul (sans comptes).
+
+---
+
 Appli iOS pour apprendre le japonais en partant de zéro : un cours d'environ 1 h chaque samedi, et des fiches de révision consultables sans limite entre deux cours.
 
 - **Cours** : chapitres (théorie, QCM, écoute, paires, kana à assembler, écriture, lecture), reprise possible au chapitre suivant.

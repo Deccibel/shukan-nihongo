@@ -1,0 +1,58 @@
+# Shūkan Nihongo sur le NAS : l'app + les comptes (PocketBase), publiée sur internet via Tailscale Funnel.
+# 3 valeurs à remplacer : TS_AUTHKEY, PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD.
+services:
+  # Récupère l'app depuis GitHub au démarrage, puis toutes les heures (mises à jour automatiques).
+  shukan-git:
+    image: alpine/git:latest
+    container_name: shukan-git
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if [ -d /repo/.git ]; then git -C /repo pull --ff-only -q || true;
+          else git clone -q --depth 1 https://github.com/Deccibel/shukan-nihongo /repo; fi
+          cp /repo/server/tailscale/serve.json /tsconfig/serve.json 2>/dev/null || true
+          sleep 3600
+        done
+    volumes:
+      - /volume1/docker/shukan/repo:/repo
+      - /volume1/docker/shukan/tailscale/config:/tsconfig
+    restart: unless-stopped
+
+  # Adresse publique https://shukan.<ton-tailnet>.ts.net (Funnel), sans ouvrir de port sur la Livebox.
+  shukan-ts:
+    image: tailscale/tailscale:latest
+    container_name: shukan-ts
+    hostname: shukan
+    environment:
+      - TS_AUTHKEY=tskey-auth-A-REMPLACER
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_SERVE_CONFIG=/config/serve.json
+      - TS_USERSPACE=true
+    volumes:
+      - /volume1/docker/shukan/tailscale/state:/var/lib/tailscale
+      - /volume1/docker/shukan/tailscale/config:/config
+    restart: unless-stopped
+
+  # Comptes, progression de chaque élève, et le site de l'app.
+  shukan-pb:
+    image: ghcr.io/muchobien/pocketbase:latest
+    container_name: shukan-pb
+    network_mode: service:shukan-ts
+    depends_on:
+      - shukan-ts
+      - shukan-git
+    environment:
+      - PB_ADMIN_EMAIL=ton-email@exemple.com
+      - PB_ADMIN_PASSWORD=MOT-DE-PASSE-ADMIN-LONG-A-CHANGER
+      - TZ=Europe/Paris
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until [ -f /repo/server/pb_migrations/1733800000_shukan.js ]; do echo "En attente du dépôt GitHub..."; sleep 5; done
+        /usr/local/bin/pocketbase superuser upsert "$$PB_ADMIN_EMAIL" "$$PB_ADMIN_PASSWORD" --dir=/pb_data
+        exec /usr/local/bin/pocketbase serve --http=127.0.0.1:8090 --dir=/pb_data --publicDir=/repo/server/pb_public --migrationsDir=/repo/server/pb_migrations
+    volumes:
+      - /volume1/docker/shukan/pb_data:/pb_data
+      - /volume1/docker/shukan/repo:/repo:ro
+    restart: unless-stopped

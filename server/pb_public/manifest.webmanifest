@@ -1,0 +1,17 @@
+{
+  "name": "Shūkan Nihongo",
+  "short_name": "Shūkan",
+  "description": "Un cours de japonais d'environ une heure chaque samedi, et des fiches à relire entre deux cours.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBFAF7",
+  "theme_color": "#D92B26",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
