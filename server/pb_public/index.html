@@ -241,7 +241,11 @@ const COURSES=[
  {title:"Bilan mots",gen:"review",script:"w"},
  {title:"Les formules de politesse",theory:["En japonais, on adapte sa façon de parler à la personne. Avec des inconnus, en boutique et au travail : forme <b>polie</b> (en -ます, -です).","Dans こんにちは et こんばんは, le dernier は se lit <b>« wa »</b> : c’est une ancienne particule.","On salue avec une petite inclinaison (お辞儀 ojigi), pas de bise ni de poignée de main forte."],
   items:[W("こんにちは","konnichiwa","bonjour (la journée)"),W("おはようございます","ohayō gozaimasu","bonjour (le matin, poli)"),W("こんばんは","konbanwa","bonsoir"),W("ありがとうございます","arigatō gozaimasu","merci (poli)"),W("すみません","sumimasen","excusez-moi ; pardon ; merci (pour un service)"),W("はい","hai","oui"),W("いいえ","iie","non"),W("おねがいします","onegai shimasu","s’il vous plaît"),W("よろしくおねがいします","yoroshiku onegai shimasu","enchanté ; je compte sur vous","À dire après s’être présenté, et en début de collaboration."),W("さようなら","sayōnara","au revoir (définitif, assez rare)"),W("じゃあね","jā ne","salut, à plus (entre amis)")],
-  extra:[{t:"mcq",prompt:"Il est 8 h, tu entres dans ton hôtel. Tu dis :",opts:["おはようございます","こんばんは","さようなら","じゃあね"],a:"おはようございます"},{t:"mcq",prompt:"Un serveur t’apporte de l’eau. Le plus naturel :",opts:["すみません","いいえ","こんばんは","はい"],a:"すみません"}]}
+  extra:[{t:"mcq",prompt:"Il est 8 h, tu entres dans ton hôtel. Tu dis :",opts:["おはようございます","こんばんは","さようなら","じゃあね"],a:"おはようございます"},{t:"mcq",prompt:"Un serveur t’apporte de l’eau. Le plus naturel :",opts:["すみません","いいえ","こんばんは","はい"],a:"すみません"}]},
+ {title:"Survivre à une conversation",theory:["Les phrases les plus utiles quand on débute : celles qui demandent de <b>répéter</b> ou de <b>ralentir</b>. Les Japonais les apprécient, elles montrent que tu fais l’effort.","<b>いただきます</b> se dit avant de manger, <b>ごちそうさまでした</b> après : c’est un réflexe, même seul.","En entrant dans une boutique, on te lance <b>いらっしゃいませ</b> (bienvenue). Pas besoin de répondre : un petit signe de tête suffit."],
+  items:[W("もういちど おねがいします","mō ichido onegai shimasu","encore une fois, s’il vous plaît"),W("ゆっくり おねがいします","yukkuri onegai shimasu","plus lentement, s’il vous plaît"),W("わかりました","wakarimashita","j’ai compris ; d’accord"),W("わかりません","wakarimasen","je ne comprends pas"),W("だいじょうぶです","daijōbu desu","ça va ; non merci, ça ira"),W("いただきます","itadakimasu","(avant de manger) bon appétit"),W("ごちそうさまでした","gochisōsama deshita","(après le repas) merci pour le repas"),W("いらっしゃいませ","irasshaimase","bienvenue (dans un magasin)")],
+  extra:[{t:"mcq",prompt:"On te parle trop vite. Tu dis :",opts:["ゆっくり おねがいします","いただきます","さようなら","いらっしゃいませ"],a:"ゆっくり おねがいします"},{t:"mcq",prompt:"Tu n’as rien compris. Tu dis :",opts:["わかりません","わかりました","だいじょうぶです","はい"],a:"わかりません"},{t:"mcq",prompt:"On te propose un sac, tu n’en veux pas :",opts:["だいじょうぶです","ごちそうさまでした","いらっしゃいませ","もういちど"],a:"だいじょうぶです"}],
+  read:[{jp:"いらっしゃいませ！",rom:"irasshaimase!",fr:"Bienvenue !"},{jp:"すみません、もういちど おねがいします。",rom:"sumimasen, mō ichido onegai shimasu.",fr:"Pardon, encore une fois s’il vous plaît."},{jp:"ゆっくり おねがいします。",rom:"yukkuri onegai shimasu.",fr:"Plus lentement, s’il vous plaît."},{jp:"あ、わかりました！ ありがとうございます。",rom:"a, wakarimashita! arigatō gozaimasu.",fr:"Ah, j’ai compris ! Merci beaucoup."},{jp:"いただきます！",rom:"itadakimasu!",fr:"Bon appétit !"}]}
 ]},
 {id:"C06",ph:2,title:"Se présenter",sub:"わたしは パコムです",cover:"自己紹介",ch:[
  {title:"X は Y です",theory:["La phrase de base : <b>X は Y です</b> = « X, c’est Y ». は se lit <b>« wa »</b> quand c’est la particule du thème.","です (dess) rend la phrase polie. Le verbe va <b>toujours à la fin</b>.","Ton prénom en katakana : <b>パコム</b> (pa-ko-mu). Le japonais n’a pas de « m » final seul, on ajoute un u."],
@@ -430,7 +434,7 @@ function renderCours(){
  if(needsInstall())h+=`<div class="coach install"><p><strong>Installe l’app sur ton iPhone</strong><br>Dans Safari : bouton Partager <span aria-hidden="true">⎙</span> › « Sur l’écran d’accueil ». Elle s’ouvrira en plein écran et marchera hors ligne.</p><button class="ib" id="ihide" aria-label="Masquer">×</button></div>`;
  if(S.coach&&S.coach.text)h+=`<div class="coach"><strong>Mot du prof${S.coach.date?" · "+esc(S.coach.date):""}</strong><p>${esc(S.coach.text)}</p></div>`;
  if(nc){const c=nc.c,i=L.indexOf(c),ci=nc.mode==="resume"?p.partial.ci:-1;const chs=chapList(c);
-  h+=`<section class="cover" aria-label="Cours de la semaine"><div class="band"><span>週刊 No.${pad(i+1)}</span><span>≈ 1 h · ${chs.length} chapitres</span></div><div class="in"><div>
+  h+=`<section class="cover" aria-label="Cours de la semaine"><div class="band"><span>週刊 No.${pad(i+1)}</span><span>≈ ${Math.round(estCourse(c)/60)} min · ${chs.length} chapitres</span></div><div class="in"><div>
   <span class="meta">${nc.mode==="redo"?"Reprise du numéro":nc.mode==="resume"?"Cours en pause":"Cours du samedi"}</span>
   <h2>${esc(c.title)}</h2><span class="meta">${esc(c.sub||"")}</span>
   <ol>${chs.map((x,k)=>`<li class="${k<ci?"done":""}">${esc(x.title)}</li>`).join("")}</ol></div>
@@ -543,7 +547,26 @@ function rerender(){if(R)return;if(location.hash==="#reglages"){renderReglages()
 window.addEventListener("hashchange",route);
 
 /* ---------- Génération des exercices ---------- */
-function chapList(c){const L=allCourses(),i=L.indexOf(c);const out=[];if(i>0&&!c.ch.some(h=>h.gen==="review"))out.push({title:"Échauffement",gen:"warm"});c.ch.forEach(h=>out.push(h));out.push({title:"Bilan du numéro",gen:"bilan"});return out}
+/* Durée visée : environ 1 h par cours. Estimation déterministe (secondes, erreurs refaites incluses). */
+const SEC={chap:10,pause:15,teach:20,mcq:15,listen:19,match:45,build:44,order:38,write:40,read:35};
+const TARGET=60*60,MIN_T=52*60,MAX_T=68*60;
+const nWords=h=>String(h).replace(/<[^>]+>/g," ").split(/\s+/).filter(Boolean).length;
+function estChap(c,h){let t=SEC.chap+SEC.pause+(h.theory||[]).reduce((a,x)=>a+15+nWords(x)/180*60,0);
+ if(h.gen==="warm")return t+8*SEC.mcq;
+ if(h.gen==="bilan")return t+10*SEC.mcq+2*SEC.listen;
+ if(h.gen==="review")return t+10*SEC.mcq+3*SEC.listen+(h.script==="w"?3*SEC.build:SEC.match);
+ if(h.gen==="drill")return t+h.n*17;
+ const it=h.items||[],n=it.length;t+=n*(SEC.teach+SEC.mcq);
+ if(n>=3){t+=Math.min(3,it.filter(x=>x.t!=="x").length)*SEC.listen+SEC.match+Math.min(2,it.filter(buildable).length)*SEC.build;if(!h.lite)t+=Math.min(6,n)*SEC.mcq}
+ (h.extra||[]).forEach(e=>t+=SEC[e.t]||SEC.mcq);
+ return t+(h.write||[]).length*SEC.write+(h.read||[]).length*SEC.read}
+const estCourse=c=>chapList(c).reduce((a,h)=>a+estChap(c,h),0);
+function chapList(c){if(c.__chs)return c.__chs;const L=allCourses(),i=L.indexOf(c);let out=[];if(i>0&&!c.ch.some(h=>h.gen==="review"))out.push({title:"Échauffement",gen:"warm"});c.ch.forEach(h=>out.push({...h}));out.push({title:"Bilan du numéro",gen:"bilan"});
+ let est=out.reduce((a,h)=>a+estChap(c,h),0);
+ if(est>MAX_T){out.forEach(h=>{if(h.items)h.lite=true});est=out.reduce((a,h)=>a+estChap(c,h),0)}
+ if(est<MIN_T){const n=Math.min(70,Math.ceil((TARGET-est-SEC.chap-SEC.pause-30)/17));out.splice(out.length-1,0,{title:"Entraînement",gen:"drill",n,theory:["On fixe tout ça : un enchaînement rapide de questions sur ce cours <b>et</b> sur les précédents. Vise la vitesse, sans deviner."]})}
+ try{Object.defineProperty(c,"__chs",{value:out,enumerable:false,configurable:true})}catch(e){}
+ return out}
 const ansOf=it=>it.t==="k"?it.rom:it.fr;
 function mcq(it,dir,pool){
  const same=pool.filter(p=>(p.t==="k")===(it.t==="k")&&key(p)!==key(it)&&(it.t!=="k"||isKata(p.jp)===isKata(it.jp)));
@@ -561,13 +584,21 @@ function chapSteps(c,h,n,total){
  if(h.theory&&h.theory.length)S2.push({t:"theory",paras:h.theory,title:h.title});
  if(h.gen==="warm"){const prev=bank(idx-1);const w=weak(5).map(x=>x.it).filter(it=>prev.some(p=>key(p)===key(it)));const r=sample(prev.filter(p=>!w.some(x=>key(x)===key(p))),8-w.length);[...w,...r].forEach((it,i)=>{const s=mcq(it,i%2,prev);s.tag=w.includes(it)?"Point faible":"Révision";S2.push(s)});return S2}
  if(h.gen==="bilan"){const its=sample(chItems(c).length?chItems(c):pool,12);its.slice(0,10).forEach((it,i)=>S2.push(mcq(it,i%2,pool)));if(tts)its.slice(10,12).forEach(it=>{if(it.t!=="x")S2.push(listen(it,pool))});return S2}
+ if(h.gen==="drill"){const own=chItems(c),prev=bank(idx-1),src=[...shuffle(own),...shuffle(prev)];const ords=shuffle(c.ch.flatMap(x=>(x.extra||[]).filter(e=>e.t==="order")));
+  const pick=k=>src.length?src[k%src.length]:null;let k=0,o=0;
+  for(let j=0;j<h.n;j++){const kind=j%6;const it=pick(k++);if(!it)break;
+   if(kind===2&&tts&&it.t!=="x")S2.push(listen(it,pool));
+   else if(kind===4&&buildable(it))S2.push(build(it,pool));
+   else if(kind===5&&ords.length){const e=ords[o++%ords.length];S2.push({...e,tiles:shuffle(e.tiles),tag:"Entraînement"})}
+   else{const s=mcq(it,j%2,pool);s.tag=own.some(x=>key(x)===key(it))?"Ce cours":"Révision";S2.push(s)}}
+  return S2}
  if(h.gen==="review"){let src=pool.filter(p=>h.script==="w"?p.t==="w":p.t==="k"&&(h.script==="k")===isKata(p.jp));const its=sample(src,14);its.slice(0,10).forEach((it,i)=>S2.push(mcq(it,i%2,pool)));if(tts)its.slice(10,13).forEach(it=>S2.push(listen(it,pool)));if(h.script==="w")sample(src.filter(buildable),3).forEach(it=>S2.push(build(it,pool)));else if(its.length>=5)S2.push(match(its.slice(0,5)));return S2}
  const items=h.items||[];
  for(let g=0;g<items.length;g+=3){const grp=items.slice(g,g+3);S2.push({t:"teach",items:grp});grp.forEach((it,k)=>S2.push(mcq(it,(g+k)%2,pool)))}
  if(items.length>=3){
   if(tts)sample(items.filter(it=>it.t!=="x"),Math.min(3,items.length)).forEach(it=>S2.push(listen(it,pool)));
   S2.push(match(sample(items,Math.min(5,items.length))));
-  sample(items,Math.min(6,items.length)).forEach((it,i)=>{const s=mcq(it,(i+1)%2,pool);s.tag="Deuxième passage";S2.push(s)});
+  if(!h.lite)sample(items,Math.min(6,items.length)).forEach((it,i)=>{const s=mcq(it,(i+1)%2,pool);s.tag="Deuxième passage";S2.push(s)});
   sample(items.filter(buildable),2).forEach(it=>S2.push(build(it,pool)));}
  (h.extra||[]).forEach(e=>{if(e.t==="listen"&&!tts)return;S2.push({...e,opts:e.opts?shuffle(e.opts):undefined,jp:e.opts?/[぀-ヿ一-鿿]/.test(e.opts.join("")):false})});
  if(h.write&&h.write.length)S2.push({t:"write",chars:h.write,items:items.filter(it=>h.write.includes(it.jp))});
